@@ -1,52 +1,178 @@
-export default function Notes() {
-  const sampleNotes = [
-    { id: 1, title: "Shopping List", content: "Buy milk, eggs, bread" },
-    { id: 2, title: "Project Ideas", content: "AI note-taking app" }
-  ];
+"use client";
+
+import { useState, useEffect } from "react";
+
+export default function NotesPage() {
+  const [notes, setNotes] = useState([]);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [message, setMessage] = useState("");
+
+  // Fetch notes
+  useEffect(() => {
+    async function fetchNotes() {
+      try {
+        const res = await fetch("/api/notes");
+        const data = await res.json();
+        setNotes(data);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    fetchNotes();
+  }, []);
+
+  const handleCreateNote = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || "Error creating note");
+        return;
+      }
+      setNotes([data, ...notes]);
+      setMessage("Note created successfully!");
+      setTitle("");
+      setContent("");
+    } catch (err) {
+      console.error(err);
+      setMessage("Server error");
+    }
+  };
 
   return (
     <div className="container">
-      <h2>Your Notes</h2>
+      <h2>My Notes</h2>
 
-      <a href="/notes/new" className="add-btn">+ Add Note</a>
+      <form onSubmit={handleCreateNote}>
+        <input
+          type="text"
+          placeholder="Note title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+        />
+        <textarea
+          placeholder="Note content"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          required
+        ></textarea>
+        <button type="submit">Add Note</button>
+      </form>
 
-      <div className="notes-grid">
-        {sampleNotes.map(note => (
-          <div key={note.id} className="note-card">
-            <h3>{note.title}</h3>
+      {message && <p className="message">{message}</p>}
+
+      <h3>Existing Notes</h3>
+      <ul>
+        {notes.map((note) => (
+          <li key={note.id}>
+            <strong>{note.title}</strong>
             <p>{note.content}</p>
-            <a href={`/notes/${note.id}`} className="edit-btn">Edit</a>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <style>{`
-        .add-btn {
-          display: inline-block;
-          margin-bottom: 20px;
-          padding: 10px 15px;
+        .container {
+          max-width: 600px;
+          margin: 60px auto;
+          padding: 30px;
+          background: #ffffff;
+          border-radius: 12px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+          text-align: center;
+          margin-bottom: 25px;
+          font-size: 26px;
+        }
+
+        form {
+          display: flex;
+          flex-direction: column;
+          gap: 15px;
+          margin-bottom: 25px;
+        }
+
+        input, textarea {
+          padding: 14px;
+          border-radius: 8px;
+          border: 1px solid #ccc;
+          font-size: 16px;
+          outline: none;
+        }
+
+        input:focus,
+        textarea:focus {
+          border-color: black;
+        }
+
+        textarea {
+          height: 120px;
+          resize: none;
+        }
+
+        button {
+          padding: 14px;
           background: black;
           color: white;
-          border-radius: 6px;
-          text-decoration: none;
-        }
-        .notes-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 20px;
-        }
-        .note-card {
-          background: #fafafa;
-          padding: 15px;
+          border: none;
           border-radius: 8px;
-          border: 1px solid #ddd;
+          font-size: 16px;
+          cursor: pointer;
+          transition: background 0.2s ease;
         }
-        .edit-btn {
-          display: inline-block;
+
+        button:hover {
+          background: #333;
+        }
+
+        .message {
           margin-top: 10px;
-          font-size: 14px;
-          text-decoration: none;
-          color: blue;
+          color: green;
+          text-align: center;
+        }
+
+        h3 {
+          margin-bottom: 15px;
+          font-size: 20px;
+        }
+
+        ul {
+          list-style: none;
+          padding: 0;
+        }
+
+        li {
+          padding: 15px;
+          border: 1px solid #ddd;
+          border-radius: 8px;
+          margin-bottom: 12px;
+          background: #fafafa;
+          transition: transform 0.1s ease;
+        }
+
+        li:hover {
+          transform: scale(1.01);
+        }
+
+        li strong {
+          display: block;
+          font-size: 18px;
+          margin-bottom: 5px;
+        }
+
+        li p {
+          font-size: 16px;
+          color: #555;
+          margin: 0;
         }
       `}</style>
     </div>
